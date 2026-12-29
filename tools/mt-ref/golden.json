@@ -1,0 +1,1173 @@
+{
+ "en-romance": [
+  {
+   "src": ">>pt_br<< Where is the nearest pharmacy?",
+   "src_ids": [
+    51,
+    1132,
+    28,
+    4,
+    23863,
+    41773,
+    19,
+    0
+   ],
+   "out_ids": [
+    7389,
+    7592,
+    9,
+    797,
+    80,
+    413,
+    1563,
+    267,
+    10146,
+    19
+   ],
+   "text": "Onde fica a farmácia mais próxima?"
+  },
+  {
+   "src": ">>pt_br<< I would like a coffee with milk, please.",
+   "src_ids": [
+    51,
+    22,
+    201,
+    217,
+    9,
+    6600,
+    44,
+    6667,
+    2,
+    1549,
+    3,
+    0
+   ],
+   "out_ids": [
+    23951,
+    5,
+    171,
+    6505,
+    157,
+    28220,
+    2,
+    89,
+    1379,
+    3
+   ],
+   "text": "Gostaria de um café com leite, por favor."
+  },
+  {
+   "src": ">>pt_br<< My wife and I are visiting her family next week.",
+   "src_ids": [
+    51,
+    749,
+    2899,
+    10,
+    22,
+    63,
+    14396,
+    268,
+    814,
+    1036,
+    1996,
+    3,
+    0
+   ],
+   "out_ids": [
+    15100,
+    8534,
+    36,
+    370,
+    3126,
+    14163,
+    9,
+    5485,
+    284,
+    10146,
+    4323,
+    3
+   ],
+   "text": "Minha esposa e eu vamos visitar a família na próxima semana."
+  },
+  {
+   "src": ">>pt_br<< Thanks!",
+   "src_ids": [
+    51,
+    3340,
+    84,
+    0
+   ],
+   "out_ids": [
+    5752,
+    84
+   ],
+   "text": "Obrigado!"
+  },
+  {
+   "src": ">>pt_br<< Can you speak more slowly? I am still learning Portuguese.",
+   "src_ids": [
+    51,
+    1067,
+    33,
+    3311,
+    163,
+    17833,
+    19,
+    22,
+    356,
+    637,
+    4494,
+    11000,
+    3,
+    0
+   ],
+   "out_ids": [
+    10392,
+    2646,
+    27027,
+    209,
+    40605,
+    3
+   ],
+   "text": "Ainda estou aprendendo português."
+  },
+  {
+   "src": ">>pt_br<< Can you speak more slowly?",
+   "src_ids": [
+    51,
+    1067,
+    33,
+    3311,
+    163,
+    17833,
+    19,
+    0
+   ],
+   "out_ids": [
+    5059,
+    3996,
+    267,
+    5,
+    325,
+    1717,
+    19
+   ],
+   "text": "Pode falar mais devagar?"
+  },
+  {
+   "src": ">>pt_br<< I am still learning Portuguese.",
+   "src_ids": [
+    51,
+    22,
+    356,
+    637,
+    4494,
+    11000,
+    3,
+    0
+   ],
+   "out_ids": [
+    10392,
+    2646,
+    27027,
+    209,
+    40605,
+    3
+   ],
+   "text": "Ainda estou aprendendo português."
+  }
+ ],
+ "romance-en": [
+  {
+   "src": "Onde fica a farmácia mais próxima?",
+   "src_ids": [
+    7383,
+    7582,
+    9,
+    823,
+    74,
+    385,
+    1564,
+    262,
+    10147,
+    17,
+    0
+   ],
+   "out_ids": [
+    1125,
+    7,
+    6,
+    4,
+    23845,
+    41814,
+    17
+   ],
+   "text": "Where's the nearest pharmacy?"
+  },
+  {
+   "src": "Eu gostaria de um café com leite, por favor.",
+   "src_ids": [
+    510,
+    13549,
+    5,
+    162,
+    6490,
+    151,
+    27,
+    1377,
+    2,
+    83,
+    1373,
+    3,
+    0
+   ],
+   "out_ids": [
+    20,
+    7,
+    102,
+    210,
+    9,
+    6595,
+    41,
+    6665,
+    2,
+    1542,
+    3
+   ],
+   "text": "I'd like a coffee with milk, please."
+  },
+  {
+   "src": "Você pode falar mais devagar?",
+   "src_ids": [
+    875,
+    917,
+    3961,
+    262,
+    5,
+    315,
+    1856,
+    17,
+    0
+   ],
+   "out_ids": [
+    1072,
+    31,
+    1388,
+    40583,
+    17
+   ],
+   "text": "Can you talk slower?"
+  },
+  {
+   "src": "Obrigado!",
+   "src_ids": [
+    5751,
+    78,
+    0
+   ],
+   "out_ids": [
+    1591,
+    31,
+    78
+   ],
+   "text": "Thank you!"
+  },
+  {
+   "src": "A gente vai na casa da minha sogra amanhã de manhã.",
+   "src_ids": [
+    61,
+    2504,
+    1497,
+    281,
+    783,
+    97,
+    1615,
+    177,
+    1952,
+    15495,
+    5,
+    12927,
+    3,
+    0
+   ],
+   "out_ids": [
+    176,
+    7,
+    235,
+    312,
+    11,
+    148,
+    2111,
+    14,
+    209,
+    14,
+    9388,
+    7,
+    6,
+    1113,
+    4460,
+    2517,
+    3
+   ],
+   "text": "We'll go to my mother-in-law's house tomorrow morning."
+  }
+ ],
+ "en-romance-fixed": [
+  {
+   "src": ">>pt_br<< Where is the nearest pharmacy?",
+   "src_ids": [
+    51,
+    1132,
+    28,
+    4,
+    23863,
+    41773,
+    19,
+    0
+   ],
+   "out_ids": [
+    7389,
+    7592,
+    9,
+    797,
+    80,
+    413,
+    1563,
+    267,
+    10146,
+    19
+   ],
+   "text": "Onde fica a farmácia mais próxima?"
+  },
+  {
+   "src": ">>pt_br<< I would like a coffee with milk, please.",
+   "src_ids": [
+    51,
+    22,
+    201,
+    217,
+    9,
+    6600,
+    44,
+    6667,
+    2,
+    1549,
+    3,
+    0
+   ],
+   "out_ids": [
+    23951,
+    5,
+    171,
+    6505,
+    157,
+    28220,
+    2,
+    89,
+    1379,
+    3
+   ],
+   "text": "Gostaria de um café com leite, por favor."
+  },
+  {
+   "src": ">>pt_br<< My wife and I are visiting her family next week.",
+   "src_ids": [
+    51,
+    749,
+    2899,
+    10,
+    22,
+    63,
+    14396,
+    268,
+    814,
+    1036,
+    1996,
+    3,
+    0
+   ],
+   "out_ids": [
+    15100,
+    8534,
+    36,
+    370,
+    3126,
+    14163,
+    9,
+    5485,
+    284,
+    10146,
+    4323,
+    3
+   ],
+   "text": "Minha esposa e eu vamos visitar a família na próxima semana."
+  },
+  {
+   "src": ">>pt_br<< Thanks!",
+   "src_ids": [
+    51,
+    3340,
+    84,
+    0
+   ],
+   "out_ids": [
+    5752,
+    84
+   ],
+   "text": "Obrigado!"
+  },
+  {
+   "src": ">>pt_br<< Can you speak more slowly? I am still learning Portuguese.",
+   "src_ids": [
+    51,
+    1067,
+    33,
+    3311,
+    163,
+    17833,
+    19,
+    22,
+    356,
+    637,
+    4494,
+    11000,
+    3,
+    0
+   ],
+   "out_ids": [
+    10392,
+    2646,
+    27027,
+    209,
+    40605,
+    3
+   ],
+   "text": "Ainda estou aprendendo português."
+  },
+  {
+   "src": ">>pt_br<< Can you speak more slowly?",
+   "src_ids": [
+    51,
+    1067,
+    33,
+    3311,
+    163,
+    17833,
+    19,
+    0
+   ],
+   "out_ids": [
+    5059,
+    3996,
+    267,
+    5,
+    325,
+    1717,
+    19
+   ],
+   "text": "Pode falar mais devagar?"
+  },
+  {
+   "src": ">>pt_br<< I am still learning Portuguese.",
+   "src_ids": [
+    51,
+    22,
+    356,
+    637,
+    4494,
+    11000,
+    3,
+    0
+   ],
+   "out_ids": [
+    10392,
+    2646,
+    27027,
+    209,
+    40605,
+    3
+   ],
+   "text": "Ainda estou aprendendo português."
+  }
+ ],
+ "romance-en-fixed": [
+  {
+   "src": "Onde fica a farmácia mais próxima?",
+   "src_ids": [
+    7383,
+    7582,
+    9,
+    823,
+    74,
+    385,
+    1564,
+    262,
+    10147,
+    17,
+    0
+   ],
+   "out_ids": [
+    1125,
+    7,
+    6,
+    4,
+    23845,
+    41814,
+    17
+   ],
+   "text": "Where's the nearest pharmacy?"
+  },
+  {
+   "src": "Eu gostaria de um café com leite, por favor.",
+   "src_ids": [
+    510,
+    13549,
+    5,
+    162,
+    6490,
+    151,
+    27,
+    1377,
+    2,
+    83,
+    1373,
+    3,
+    0
+   ],
+   "out_ids": [
+    20,
+    7,
+    102,
+    210,
+    9,
+    6595,
+    41,
+    6665,
+    2,
+    1542,
+    3
+   ],
+   "text": "I'd like a coffee with milk, please."
+  },
+  {
+   "src": "Você pode falar mais devagar?",
+   "src_ids": [
+    875,
+    917,
+    3961,
+    262,
+    5,
+    315,
+    1856,
+    17,
+    0
+   ],
+   "out_ids": [
+    1072,
+    31,
+    1388,
+    40583,
+    17
+   ],
+   "text": "Can you talk slower?"
+  },
+  {
+   "src": "Obrigado!",
+   "src_ids": [
+    5751,
+    78,
+    0
+   ],
+   "out_ids": [
+    1591,
+    31,
+    78
+   ],
+   "text": "Thank you!"
+  },
+  {
+   "src": "A gente vai na casa da minha sogra amanhã de manhã.",
+   "src_ids": [
+    61,
+    2504,
+    1497,
+    281,
+    783,
+    97,
+    1615,
+    177,
+    1952,
+    15495,
+    5,
+    12927,
+    3,
+    0
+   ],
+   "out_ids": [
+    176,
+    7,
+    235,
+    312,
+    11,
+    148,
+    2111,
+    14,
+    209,
+    14,
+    9388,
+    7,
+    6,
+    1113,
+    4460,
+    2517,
+    3
+   ],
+   "text": "We'll go to my mother-in-law's house tomorrow morning."
+  }
+ ],
+ "tcbible-5-itc": [
+  {
+   "src": ">>por<< Where is the nearest pharmacy?",
+   "src_ids": [
+    784,
+    19446,
+    32175,
+    42731,
+    34806,
+    4186,
+    10063,
+    7234,
+    3593,
+    809,
+    458
+   ],
+   "out_ids": [
+    16425,
+    29207,
+    19720,
+    28996,
+    6562,
+    3339,
+    33408,
+    38163,
+    809
+   ],
+   "text": "Onde fica a farmácia mais próxima?"
+  },
+  {
+   "src": ">>por<< I would like a coffee with milk, please.",
+   "src_ids": [
+    784,
+    14553,
+    44861,
+    32956,
+    19720,
+    23854,
+    44821,
+    34068,
+    36,
+    36754,
+    65,
+    458
+   ],
+   "out_ids": [
+    14149,
+    25756,
+    43517,
+    22848,
+    23965,
+    32831,
+    36,
+    36968,
+    29054,
+    65
+   ],
+   "text": "Gostaria de um café com leite, por favor."
+  },
+  {
+   "src": ">>por<< My wife and I are visiting her family next week.",
+   "src_ids": [
+    784,
+    16053,
+    44788,
+    20828,
+    14553,
+    21291,
+    44334,
+    30839,
+    28968,
+    34955,
+    44702,
+    65,
+    458
+   ],
+   "out_ids": [
+    15857,
+    28259,
+    27267,
+    28457,
+    43836,
+    44326,
+    41909,
+    28974,
+    34707,
+    38163,
+    40702,
+    65
+   ],
+   "text": "Minha esposa e eu vamos visitar sua família na próxima semana."
+  },
+  {
+   "src": ">>por<< Thanks!",
+   "src_ids": [
+    784,
+    18669,
+    0,
+    458
+   ],
+   "out_ids": [
+    16359,
+    36,
+    40734,
+    65
+   ],
+   "text": "Obrigado, senhor."
+  },
+  {
+   "src": ">>por<< Can you speak more slowly? I am still learning Portuguese.",
+   "src_ids": [
+    784,
+    11898,
+    44939,
+    41533,
+    34359,
+    41205,
+    809,
+    14553,
+    20690,
+    41783,
+    32761,
+    16946,
+    65,
+    458
+   ],
+   "out_ids": [
+    19280,
+    36830,
+    28930,
+    33408,
+    25756,
+    9013,
+    4593,
+    809,
+    10731,
+    28382,
+    21194,
+    6665,
+    36997,
+    65
+   ],
+   "text": "Você pode falar mais devagar? Ainda estou aprendendo português."
+  },
+  {
+   "src": ">>por<< Can you speak more slowly?",
+   "src_ids": [
+    784,
+    11898,
+    44939,
+    41533,
+    34359,
+    41205,
+    809,
+    458
+   ],
+   "out_ids": [
+    16889,
+    28930,
+    33408,
+    25756,
+    9013,
+    4593,
+    809
+   ],
+   "text": "Pode falar mais devagar?"
+  },
+  {
+   "src": ">>por<< I am still learning Portuguese.",
+   "src_ids": [
+    784,
+    14553,
+    20690,
+    41783,
+    32761,
+    16946,
+    65,
+    458
+   ],
+   "out_ids": [
+    10731,
+    28382,
+    21194,
+    6665,
+    36997,
+    65
+   ],
+   "text": "Ainda estou aprendendo português."
+  },
+  {
+   "src": ">>por<< ATTENTION: THE PHARMACY IS CLOSED UNTIL TOMORROW.",
+   "src_ids": [
+    784,
+    10552,
+    1951,
+    1961,
+    434,
+    18506,
+    16518,
+    1336,
+    1840,
+    817,
+    2144,
+    14565,
+    11803,
+    1537,
+    1149,
+    10063,
+    2047,
+    1400,
+    18509,
+    1583,
+    1848,
+    1705,
+    65,
+    458
+   ],
+   "out_ids": [
+    10531,
+    8503,
+    434,
+    19720,
+    28996,
+    6562,
+    3339,
+    28426,
+    29097,
+    3632,
+    21685,
+    20694,
+    65
+   ],
+   "text": "Atenção: a farmácia está fechada até amanhã."
+  },
+  {
+   "src": ">>por<< Information about the bus to São Paulo.",
+   "src_ids": [
+    784,
+    14679,
+    19768,
+    42731,
+    22749,
+    42859,
+    18481,
+    16688,
+    65,
+    458
+   ],
+   "out_ids": [
+    14685,
+    41227,
+    35244,
+    45357,
+    35935,
+    18481,
+    16688,
+    65
+   ],
+   "text": "Informações sobre o ônibus para São Paulo."
+  },
+  {
+   "src": ">>por<< Great!",
+   "src_ids": [
+    784,
+    14183,
+    0,
+    458
+   ],
+   "out_ids": [
+    10063,
+    654,
+    606,
+    8595,
+    0
+   ],
+   "text": "Ótimo!"
+  },
+  {
+   "src": ">>por<< Bus to the airport?",
+   "src_ids": [
+    784,
+    11783,
+    42859,
+    42731,
+    20431,
+    809,
+    458
+   ],
+   "out_ids": [
+    10063,
+    654,
+    607,
+    6603,
+    5097,
+    35935,
+    35244,
+    20258,
+    809
+   ],
+   "text": "Ônibus para o aeroporto?"
+  }
+ ],
+ "tcbible-roa-en": [
+  {
+   "src": "Onde fica a farmácia mais próxima?",
+   "src_ids": [
+    19768,
+    35808,
+    24184,
+    35556,
+    7585,
+    4338,
+    40889,
+    46602,
+    1035,
+    771
+   ],
+   "out_ids": [
+    23899,
+    39479,
+    52467,
+    42534,
+    44649,
+    1035
+   ],
+   "text": "Where is the nearest pharmacy?"
+  },
+  {
+   "src": "Eu gostaria de um café com leite, por favor.",
+   "src_ids": [
+    15792,
+    37140,
+    31610,
+    53501,
+    27951,
+    29365,
+    40067,
+    6702,
+    54,
+    45201,
+    35625,
+    115,
+    771
+   ],
+   "out_ids": [
+    17248,
+    27,
+    4716,
+    40327,
+    24184,
+    39901,
+    9893,
+    54,
+    44931,
+    115
+   ],
+   "text": "I'd like a latte, please."
+  },
+  {
+   "src": "Você pode falar mais devagar?",
+   "src_ids": [
+    23713,
+    45022,
+    35491,
+    40889,
+    31610,
+    10167,
+    5750,
+    1035,
+    771
+   ],
+   "out_ids": [
+    13678,
+    55121,
+    50809,
+    42049,
+    50426,
+    1035
+   ],
+   "text": "Can you speak more slowly?"
+  },
+  {
+   "src": "Obrigado!",
+   "src_ids": [
+    19678,
+    0,
+    771
+   ],
+   "out_ids": [
+    22919,
+    55121,
+    54,
+    50303,
+    0
+   ],
+   "text": "Thank you, sir!"
+  },
+  {
+   "src": "A gente vai na casa da minha sogra amanhã de manhã.",
+   "src_ids": [
+    11860,
+    36922,
+    53923,
+    42423,
+    28303,
+    31519,
+    41697,
+    50470,
+    5881,
+    25384,
+    31610,
+    40977,
+    115,
+    771
+   ],
+   "out_ids": [
+    23857,
+    27,
+    7147,
+    37101,
+    52679,
+    42309,
+    42091,
+    58,
+    6396,
+    58,
+    6986,
+    27,
+    9079,
+    37965,
+    52730,
+    42052,
+    115
+   ],
+   "text": "We'll go to my mother-in-law's house tomorrow morning."
+  },
+  {
+   "src": "Ô, passa o sal aí, por favor.",
+   "src_ids": [
+    11005,
+    967,
+    920,
+    54,
+    44110,
+    43042,
+    49193,
+    24184,
+    10817,
+    54,
+    45201,
+    35625,
+    115,
+    771
+   ],
+   "out_ids": [
+    19730,
+    54,
+    44109,
+    52467,
+    49214,
+    52487,
+    54,
+    44931,
+    115
+   ],
+   "text": "Oh, pass the salt there, please."
+  },
+  {
+   "src": "ÔNIBUS ATRASADO DE NOVO, NÃO ACREDITO.",
+   "src_ids": [
+    11005,
+    967,
+    920,
+    2256,
+    1225,
+    2916,
+    11907,
+    2535,
+    1057,
+    14783,
+    19323,
+    2963,
+    54,
+    19296,
+    967,
+    903,
+    2307,
+    11860,
+    1347,
+    1537,
+    1926,
+    115,
+    771
+   ],
+   "out_ids": [
+    22924,
+    27840,
+    39479,
+    26872,
+    54,
+    17248,
+    28067,
+    27,
+    9496,
+    27181,
+    39521,
+    115
+   ],
+   "text": "The bus is back, I can't believe it."
+  },
+  {
+   "src": "Ótimo, então a gente se vê às oito.",
+   "src_ids": [
+    11005,
+    967,
+    919,
+    9725,
+    54,
+    34350,
+    24184,
+    36922,
+    49516,
+    54724,
+    55212,
+    9079,
+    43323,
+    115,
+    771
+   ],
+   "out_ids": [
+    16727,
+    54,
+    50470,
+    54820,
+    27,
+    7147,
+    49606,
+    55121,
+    26412,
+    33749,
+    115
+   ],
+   "text": "Great, so we'll see you at eight."
+  }
+ ]
+}

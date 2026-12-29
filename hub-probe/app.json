@@ -1,0 +1,34 @@
+{
+  "package_id": "com.nickjohnson.translatorprobe",
+  "edition": "202601",
+  "name": "Translator Probe",
+  "version": "0.4.4",
+  "min_sdk_version": "0.0.16",
+  "tagline": "Test build: local server + mic access",
+  "description": "Private test app for the offline translator spike. Checks whether a Hub app can reach a local server on the phone and what microphone audio it receives. Not for release.",
+  "author": "Nick Johnson",
+  "entrypoint": "index.html",
+  "supported_languages": [
+    "en"
+  ],
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Talks only to apps on this phone (127.0.0.1): the probe server and the G2 Translator app.",
+      "whitelist": [
+        "http://127.0.0.1:8765",
+        "ws://127.0.0.1:8765",
+        "http://localhost:8765",
+        "ws://127.0.0.1:8790"
+      ]
+    },
+    {
+      "name": "g2-microphone",
+      "desc": "Measures the audio format from the glasses microphone."
+    },
+    {
+      "name": "phone-microphone",
+      "desc": "Measures the audio format from the phone microphone."
+    }
+  ]
+}
