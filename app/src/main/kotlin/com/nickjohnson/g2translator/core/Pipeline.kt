@@ -450,12 +450,20 @@ class Pipeline(
    * Noise removal on (one [Denoiser] per mic, each on its own thread, see [DenoiseStage]) or off (null).
    * [label] names it in the state/log before the first denoiser is built.
    */
-  fun setDenoiser(label: String?, make: (() -> Denoiser)?) {
+  /** skip the noise model in quiet stretches (0.5.2); read by the next [setDenoiser] */
+  @Volatile var quietGate = false
+
+  fun setDenoiser(label: String?, fallback: (() -> Denoiser)? = null, make: (() -> Denoiser)?) {
     val old = denoise
-    denoise = make?.let { DenoiseStage(it, sink = { s, x, q -> worker.execute { acceptNow(s, x, q) } }, log = log, clock = clock) }
+    denoise = make?.let {
+      DenoiseStage(it, sink = { s, x, q -> worker.execute { acceptNow(s, x, q) } }, log = log, clock = clock, quietGate = quietGate, fallback = fallback)
+    }
     old?.close()
     _state.update { it.copy(denoiser = if (make == null) "off" else label ?: "on") }
   }
+
+  /** the lighter model noise removal switched to because the chosen one was too slow (null = none) */
+  fun denoiseFellBackTo(): String? = denoise?.fellBackTo
 
   /** Voice model for "who is talking" on (built on the worker thread) or off (null). */
   fun setVoiceModel(label: String?, make: (() -> VoiceEmbedder)?) = worker.execute {
@@ -583,6 +591,8 @@ class Pipeline(
   fun sourceStopped(source: Source) = worker.execute {
     engine.flush(source, listener)
     lastAudioAt.remove(source)
+    // 12-30 log: "backlog 496 ms" stayed in the status line for 40 min after the glasses left
+    if (lastAudioAt.isEmpty()) backlogNs = 0
     _state.update { it.copy(liveSources = it.liveSources - source, inputBytesPerSec = it.inputBytesPerSec - source) }
     outputs(status())
   }

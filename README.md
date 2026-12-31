@@ -28,14 +28,19 @@ lens text ◀── Hub web app ◀── partial / final results ◀───�
 - **Two modes.** *Single*: one direction (EN→PT or PT→EN) on the lens. *Conversation*: what's said in Portuguese
   appears on the lens in English for the wearer; what's said in English appears on the phone in Portuguese, to show
   the other person. Routing is by language, not by microphone (both mics hear everyone).
-- **Streaming:** complete sentences appear while someone is still talking, instead of after they stop.
+- **Live text:** the lens updates every 2 s (or 4 s) while someone is still talking, then shows the final sentence.
+  Switch it off to save battery; then each sentence appears once, when the speaker pauses.
 - **Translation choice:** *Better* (Helsinki-NLP tc-bible-big, about 670 MB), *Fast* (Opus-MT with a fix that makes
   it about 3x faster, about 300 MB), or *Original* (Opus-MT as published).
 - **Restaurant noise:** optional noise removal (GTCRN or DPDFNet2), a noise guard against phantom words, and long
-  utterances cut at natural pauses so the lens doesn't fall behind.
+  utterances cut at natural pauses so the lens doesn't fall behind. Noise removal is skipped in quiet stretches, and
+  if DPDFNet2 can't keep up on a warm phone, that mic switches to the lighter GTCRN for the rest of the session.
+- **Optional GPU speech server:** on Wi-Fi (or always), speech recognition can run on your own NVIDIA GPU server
+  instead of the phone (see below). The app picks the faster path for each sentence and falls back to the phone
+  within about half a second if the server is slow or unreachable.
 - **Who is talking (experimental):** save a voice, label lines on the lens ("Ana: …"), or show only one person.
   Voiceprints are stored on the phone only.
-- **Diagnostics:** mic levels, timings, crash reasons, and a "record 30 s" switch that saves raw mic audio to the
+- **Diagnostics:** mic levels, timings, per-thread CPU, battery and temperature in a once-a-minute status line, crash reasons, and a "record 30 s" switch that saves raw mic audio to the
   phone's Download folder for tuning (nothing is uploaded).
 
 ## Known rough edges
@@ -43,7 +48,8 @@ lens text ◀── Hub web app ◀── partial / final results ◀───�
 - English ↔ Brazilian Portuguese only. Other Marian language pairs should drop in, but nobody has tried.
 - The settings screen is a developer screen.
 - Tested on one phone (a Pixel on GrapheneOS, no Google Play services). arm64 only.
-- Heat and battery: two mics with heavy noise removal is a lot of work for a phone. One mic is the default.
+- Heat and battery: on the author's Pixel, about 13-14% of the battery per hour of nonstop conversation with live
+  text on and everything on the phone. Two mics with heavy noise removal is a lot more work. One mic is the default.
 - Speaker labels need a few seconds of speech and get confused in crowds.
 
 ## Install
@@ -81,6 +87,26 @@ scripts/fetch-deps.sh
 Note: an APK you build yourself has a different signature from the release APK, so Android won't install one over
 the other; uninstall first (that deletes saved voices and settings).
 
+## Optional: GPU speech server
+
+`server/stt_server.py` runs the same Parakeet v3 model (full precision) on an NVIDIA GPU: about 20-45 ms per
+sentence on an RTX 3090, against 0.3-1 s on a phone. It never logs or stores what was said.
+
+```sh
+python3 -m venv venv && venv/bin/pip install "onnxruntime-gpu[cuda,cudnn]" onnx-asr numpy huggingface_hub
+venv/bin/python -c "from huggingface_hub import snapshot_download as d; d('istupakov/parakeet-tdt-0.6b-v3-onnx', local_dir='parakeet-tdt-0.6b-v3-onnx')"
+openssl rand -hex 24 > token && chmod 600 token
+venv/bin/python stt_server.py          # STT_MODEL_DIR, STT_TOKEN_FILE, STT_PORT (default 8791)
+```
+
+`server/stt-service.service` is a systemd unit for `/opt/stt-service`. In the app, open **Lab speech server**,
+enter the URL and the token, and choose *Wi-Fi only* or *Always*.
+
+**The URL must be https.** The app allows no plain-http traffic, so put the server behind a reverse proxy with a
+certificate (Caddy, nginx, Tailscale serve, ...). Keep it on your LAN or VPN: the token is the only protection.
+Only finished utterances are sent (16 kHz PCM, a few seconds each) and only while someone is speaking; voice
+detection, translation and noise removal stay on the phone.
+
 ## Where this could go
 
 Directions under consideration, roughly in order: a real glasses app with a proper UI instead of the test harness;
@@ -90,7 +116,8 @@ a public Even Hub listing. If one of these matters to you, open an issue.
 ## Models and licenses
 
 The app code is MIT (see LICENSE). Models are downloaded by the app at first use and checked against SHA-256 hashes
-pinned in `core/Models.kt`; none are bundled in the APK.
+pinned in `core/Models.kt`. The one model in the APK is a 550 KB GTCRN re-export (`app/src/main/assets/gtcrn_t16.onnx`,
+see `tools/gtcrn-chunk/`).
 
 | Model | Used for | License | Source |
 |---|---|---|---|
@@ -100,7 +127,8 @@ pinned in `core/Models.kt`; none are bundled in the APK.
 | Opus-MT en↔ROMANCE | translation (Original; Fast = same weights, re-exported) | Apache-2.0 | Helsinki-NLP |
 | opus-mt-tc-bible-big (deu_eng_fra_por_spa-itc, roa-en) | translation (Better), int8 ONNX export | Apache-2.0 | Helsinki-NLP |
 | 3D-Speaker embeddings | who is talking | Apache-2.0 | 3D-Speaker, via sherpa-onnx |
-| GTCRN, DPDFNet2 | noise removal (optional) | see upstream | downloaded from upstream, not redistributed |
+| GTCRN | noise removal (optional); bundled 16-frame re-export | MIT | Xiaobin-Rong/gtcrn |
+| DPDFNet2 | noise removal (optional) | see upstream | downloaded from upstream, not redistributed |
 
 The Fast and Better translation files are re-exports made with `tools/mt-compare` and are hosted as assets of this
 repo's `models-2026-12-28` release, under their original Apache-2.0 license. Evaluation notes and scripts for the

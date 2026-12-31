@@ -21,7 +21,7 @@ let conversation = false
 let mineLine = ''  // conversation: the wearer's own last sentence, shown small for confirmation
 const finals: Final[] = []
 let framesSent = 0, framesDropped = 0
-let micState = 'not opened'  // reported to the app + shown on the lens (Nick: no way to know if the glasses mic works)
+let micState = 'not opened'  // reported to the app + shown on the lens (tester: no way to know if the glasses mic works)
 let micLine = 'mic: not opened'
 let started = false
 let lastDraw = 0, drawPending = false
@@ -31,7 +31,7 @@ function log(s: string) {
 }
 
 // Lens fits ~10 lines of ~50 characters (ruler test); keep it conservative so the text NEVER overflows and the
-// glasses never make it scrollable (Nick: "when conversation went quickly I had to scroll").
+// glasses never make it scrollable (tester: "when conversation went quickly I had to scroll").
 const CHARS = 46, LINES = 9
 
 function wrap(t: string): string[] {

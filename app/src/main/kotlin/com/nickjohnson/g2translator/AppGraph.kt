@@ -3,9 +3,12 @@ package com.nickjohnson.g2translator
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import com.nickjohnson.g2translator.core.Denoiser
 import com.nickjohnson.g2translator.core.Direction
+import com.nickjohnson.g2translator.core.GtcrnDenoiser
 import com.nickjohnson.g2translator.core.Mode
 import com.nickjohnson.g2translator.core.ModelCatalog
+import com.nickjohnson.g2translator.core.ModelKind
 import com.nickjohnson.g2translator.core.MtSet
 import com.nickjohnson.g2translator.core.ModelSpec
 import com.nickjohnson.g2translator.core.ModelStore
@@ -54,6 +57,7 @@ object AppGraph {
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private lateinit var appCtx: Context
+  fun context(): Context = appCtx
   private lateinit var store: ModelStore
 
   /** id of the live noise-removal model, or null = off (0.4.5) */
@@ -70,6 +74,20 @@ object AppGraph {
   val mtLoaded = MutableStateFlow<String?>(null)
   /** translator threads (0.4.8; was a fixed 4, which was no faster than 1 on the dev box: compare "mt ... ms" log lines) */
   val mtThreads = MutableStateFlow(2)
+  /**
+   * Live text (0.5.1): re-decode and re-translate the sentence while someone is still talking. Off by default: the
+   * logs showed about two thirds of the speech and translation work went into these half sentences, and they were
+   * hard to read anyway. Off = one decode and one translation per utterance (the lens shows "listening" meanwhile).
+   */
+  val liveText = MutableStateFlow(false)
+  /** live text update interval: 2 s (most live) or 4 s (about half the interim work) (0.5.2) */
+  val liveTextEvery = MutableStateFlow(2f)
+  /** skip noise removal while it's quiet (0.5.2): see [DenoiseStage] quiet gate */
+  val quietGate = MutableStateFlow(true)
+  /** lab speech server (0.6.0): base URL, bearer token, and when to use it: "off", "wifi" (default) or "always" */
+  val labUrl = MutableStateFlow("")
+  val labToken = MutableStateFlow("")
+  val labMode = MutableStateFlow("wifi")
   private lateinit var prefs: SharedPreferences
   @Volatile private var cancelDownload = false
 
@@ -110,6 +128,12 @@ object AppGraph {
     store = ModelStore(File(ctx.filesDir, "models"))
     refreshModels()
     // restore last choices so the phone is ready without re-tapping after every restart
+    liveText.value = prefs.getBoolean("liveText", false)
+    liveTextEvery.value = prefs.getFloat("liveTextEvery", 2f)
+    quietGate.value = prefs.getBoolean("quietGate", true)
+    labUrl.value = prefs.getString("labUrl", DEFAULT_LAB_URL) ?: ""
+    labToken.value = prefs.getString("labToken", "") ?: ""
+    labMode.value = prefs.getString("labMode", "wifi") ?: "wifi"
     // the user's last choice, else Parakeet (the step 2 winner: ~10x faster than Whisper, handles Nick's Portuguese)
     (prefs.getString("stt", null)?.let(ModelCatalog::byId)?.takeIf { store.isInstalled(it) }
       ?: ModelCatalog.parakeetV3.takeIf { store.isInstalled(it) })?.let(::useStt)
@@ -208,6 +232,39 @@ object AppGraph {
 
   val vadThreshold = MutableStateFlow(0.5f)
 
+  /** Live text on/off; reloads the current speech model (~3 s) so it takes effect. */
+  fun setLiveText(on: Boolean) {
+    liveText.value = on
+    prefs.edit().putBoolean("liveText", on).apply()
+    log("live text -> ${if (on) "on" else "off"}")
+    activeStt.value?.let(ModelCatalog::byId)?.let(::useStt)
+  }
+
+  /** Live text every 2 or 4 s; reloads the current speech model (~3 s) so it takes effect. */
+  fun setLiveTextEvery(sec: Float) {
+    liveTextEvery.value = sec
+    prefs.edit().putFloat("liveTextEvery", sec).apply()
+    log("live text interval -> ${sec.toInt()} s")
+    activeStt.value?.let(ModelCatalog::byId)?.let(::useStt)
+  }
+
+  /** Lab speech server settings; take effect on the next utterance (no reload). */
+  fun setLab(url: String, token: String, mode: String) {
+    labUrl.value = url.trim()
+    labToken.value = token.trim()
+    labMode.value = mode
+    prefs.edit().putString("labUrl", labUrl.value).putString("labToken", labToken.value).putString("labMode", mode).apply()
+    log("lab speech server -> ${if (mode == "off" || labUrl.value.isEmpty()) "off" else "${labUrl.value} ($mode)"}")
+  }
+
+  /** Skip noise removal in quiet stretches (battery) on/off; takes effect at once. */
+  fun setQuietGate(on: Boolean) {
+    quietGate.value = on
+    prefs.edit().putBoolean("quietGate", on).apply()
+    log("skip noise removal when quiet -> ${if (on) "on" else "off"}")
+    applyDenoise()
+  }
+
   /** Voice-detector sensitivity; reloads the current speech model (~3 s) so it takes effect. */
   fun setVadThreshold(t: Float) {
     vadThreshold.value = t
@@ -234,7 +291,26 @@ object AppGraph {
 
   private fun applyDenoise() {
     val spec = denoise.value?.let(ModelCatalog::byId)?.takeIf { store.isInstalled(it) }
-    pipeline.setDenoiser(spec?.id, spec?.let { s -> { SherpaDenoiser(store, s) } })
+    pipeline.quietGate = quietGate.value
+    pipeline.setDenoiser(
+      spec?.id, make = spec?.let { s -> { makeDenoiser(s) } },
+      fallback = if (spec == null || spec.id == ModelCatalog.gtcrn.id) null else ({ makeDenoiser(ModelCatalog.gtcrn) }),
+    )
+  }
+
+  /**
+   * GTCRN: our 16-frames-per-call export bundled in the APK (0.5.1, about a quarter of sherpa's per-frame CPU, same
+   * output). sherpa's per-frame GTCRN stays as the fallback; DPDFNet2 is sherpa's.
+   */
+  private fun makeDenoiser(spec: ModelSpec): Denoiser {
+    if (spec.id == ModelCatalog.gtcrn.id) {
+      try {
+        return GtcrnDenoiser(appCtx.assets.open("gtcrn_t16.onnx").use { it.readBytes() })
+      } catch (t: Throwable) {
+        log("chunked GTCRN failed to start, using sherpa's: $t")
+      }
+    }
+    return SherpaDenoiser(store, spec)
   }
 
   /** Phone mic path: voice call (Android noise suppression) or plain speech recognition; restarts the phone mic. */
@@ -342,7 +418,9 @@ object AppGraph {
     prefs.edit().putString("stt", spec.id).apply()
     log("loading ${spec.label}…")
     val thr = prefs.getFloat("vadThreshold", 0.5f)
-    pipeline.setEngine({ SherpaEngine(store, spec, vadThreshold = thr, log = ::log) }) { t ->
+    val interim = if (liveText.value && spec.kind == ModelKind.STT_TRANSDUCER) liveTextEvery.value else 0f
+    val remote = if (spec.kind == ModelKind.STT_TRANSDUCER) LabStt else null   // the lab runs Parakeet only
+    pipeline.setEngine({ SherpaEngine(store, spec, vadThreshold = thr, interimEverySec = interim, remote = remote, log = ::log) }) { t ->
       log("loading ${spec.label} failed: $t")
       activeStt.value = null
     }
@@ -371,4 +449,7 @@ object AppGraph {
       mtLoaded.value = null
     }
   }
+
+  /** No default: users enter their own server in Lab speech server. */
+  private const val DEFAULT_LAB_URL = ""
 }

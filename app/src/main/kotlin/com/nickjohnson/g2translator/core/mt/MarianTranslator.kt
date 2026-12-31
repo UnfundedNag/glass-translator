@@ -26,6 +26,9 @@ class MarianTranslator(dir: File, private val targetTag: String?, threads: Int =
   private val opts = OrtSession.SessionOptions().apply {
     setIntraOpNumThreads(threads)
     setInterOpNumThreads(1)
+    // ORT's thread pool busy-waits for work by default: fast, but it keeps cores awake between and after runs.
+    // Off costs a little latency and saves battery (0.5.1).
+    addConfigEntry("session.intra_op.allow_spinning", "0")
     setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
   }
   private val encoder = env.createSession(File(dir, "encoder_model_quantized.onnx").path, opts)

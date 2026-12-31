@@ -40,7 +40,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.nickjohnson.g2translator.AppGraph
 import com.nickjohnson.g2translator.Diagnostics
 import com.nickjohnson.g2translator.ModelStatus
@@ -115,6 +118,42 @@ fun MainScreen(onStart: () -> Unit, onStop: () -> Unit, onPhoneMic: (Boolean) ->
           Text("Show original on glasses", modifier = Modifier.padding(top = 12.dp))
         }
       }
+      item {
+        val live by AppGraph.liveText.collectAsStateWithLifecycle()
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Switch(checked = live, onCheckedChange = { AppGraph.setLiveText(it) })
+          Column(Modifier.padding(top = 4.dp)) {
+            Text("Live text while someone talks")
+            Text(
+              if (live) "Updates while they talk. Uses about twice the battery for speech and translation."
+              else "Off saves battery: each sentence appears once, when they pause.",
+              style = MaterialTheme.typography.bodySmall,
+            )
+          }
+        }
+      }
+      item {
+        val live by AppGraph.liveText.collectAsStateWithLifecycle()
+        val every by AppGraph.liveTextEvery.collectAsStateWithLifecycle()
+        if (live) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text("Update every", Modifier.padding(top = 12.dp))
+          FilterChip(selected = every == 2f, onClick = { AppGraph.setLiveTextEvery(2f) }, label = { Text("2 s") })
+          FilterChip(selected = every == 4f, onClick = { AppGraph.setLiveTextEvery(4f) }, label = { Text("4 s (less battery)") })
+        }
+      }
+      item {
+        val gate by AppGraph.quietGate.collectAsStateWithLifecycle()
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Switch(checked = gate, onCheckedChange = { AppGraph.setQuietGate(it) })
+          Column(Modifier.padding(top = 4.dp)) {
+            Text("Skip noise removal when it's quiet")
+            Text(
+              "Saves battery between sentences. Turn off if the start of quiet speech gets missed.",
+              style = MaterialTheme.typography.bodySmall,
+            )
+          }
+        }
+      }
       if (mode is Mode.Conversation) item { ConversationPanel(st.history, st.interims) }
       item {
         Card(Modifier.fillMaxWidth()) {
@@ -134,6 +173,7 @@ fun MainScreen(onStart: () -> Unit, onStop: () -> Unit, onPhoneMic: (Boolean) ->
           }
         }
       }
+      item { LabCard() }
       item { ModelsCard() }
       item { DiagnosticsCard() }
       st.partials.forEach { (s, p) -> item(key = "partial-${s.name}") { Text("${s.label()}: $p", style = MaterialTheme.typography.titleMedium) } }
@@ -207,7 +247,7 @@ private fun WarningsBanner(st: PipelineState) {
         val ready = ModelCatalog.mtSets.firstOrNull { set -> set.specs.all { status[it.id] == ModelStatus.Ready } }
         if (ready != null) Button(onClick = { AppGraph.useTranslation(ready) }) { Text("Load ${ready.label.lowercase()} translation") }
         else Button(onClick = { AppGraph.downloadTranslation(ModelCatalog.better) }) {
-          Text("Download translation (${ModelCatalog.better.totalBytes / 1_000_000} MB, use Wi-Fi)")
+          Text("Download translation (${ModelCatalog.better.totalBytes / 1_000_000} MB, over WireGuard)")
         }
       }
     }
@@ -299,7 +339,7 @@ private fun VoicesCard(st: PipelineState, running: Boolean) {
       if (st.voiceModel == "off") return@Column
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Switch(checked = st.speakerLabels, onCheckedChange = { AppGraph.setSpeakerLabels(it) })
-        Text("Names on the glasses (\"Ana: …\")", modifier = Modifier.padding(top = 12.dp))
+        Text("Names on the glasses (\"Ju: …\")", modifier = Modifier.padding(top = 12.dp))
       }
       voices.forEach { v ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -482,7 +522,7 @@ private fun ModelsCard() {
 
 /**
  * Translation (0.4.8): Better = tc-bible-big (clearer, ~700 MB), Fast = the old Opus-MT sped up ~3x (~300 MB),
- * Original = what 0.4.7 downloaded. Better/Fast are bigger downloads from this repo's GitHub release.
+ * Original = what 0.4.7 downloaded. Better/Fast come from the lab Gitea, so the phone needs WireGuard to download.
  */
 @Composable
 private fun TranslationRow(status: Map<String, ModelStatus>) {
@@ -543,26 +583,63 @@ private fun Source.label() = when (this) {
 
 data class ResourceUsage(val pssMb: Int = 0, val heapMb: Int = 0, val cpuPct: Int = 0)
 
-/** Polls this process's memory and CPU once a second for the debug card. */
+/**
+ * Polls this process's memory and CPU for the debug card, every 5 s and only while the app is on screen (0.6.2).
+ * It ran once a second for as long as the activity existed, screen off included: Debug.getPss() walks every mapping
+ * of ~1.8 GB of models, and the 12-30 log showed the main thread at 17% of a core with the glasses disconnected.
+ */
 @Composable
 private fun rememberResourceUsage(): ResourceUsage {
   var usage by remember { mutableStateOf(ResourceUsage()) }
-  LaunchedEffect(Unit) {
-    var lastCpu = Process.getElapsedCpuTime()
-    var lastWall = SystemClock.elapsedRealtime()
-    while (true) {
-      delay(1000)
-      val cpu = Process.getElapsedCpuTime()
-      val wall = SystemClock.elapsedRealtime()
-      val rt = Runtime.getRuntime()
-      usage = ResourceUsage(
-        pssMb = (Debug.getPss() / 1024).toInt(),
-        heapMb = ((rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)).toInt(),
-        cpuPct = if (wall > lastWall) ((cpu - lastCpu) * 100 / (wall - lastWall)).toInt() else 0,
-      )
-      lastCpu = cpu
-      lastWall = wall
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  LaunchedEffect(lifecycle) {
+    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+      var lastCpu = Process.getElapsedCpuTime()
+      var lastWall = SystemClock.elapsedRealtime()
+      while (true) {
+        delay(5000)
+        val cpu = Process.getElapsedCpuTime()
+        val wall = SystemClock.elapsedRealtime()
+        val rt = Runtime.getRuntime()
+        usage = ResourceUsage(
+          pssMb = (Debug.getPss() / 1024).toInt(),
+          heapMb = ((rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)).toInt(),
+          cpuPct = if (wall > lastWall) ((cpu - lastCpu) * 100 / (wall - lastWall)).toInt() else 0,
+        )
+        lastCpu = cpu
+        lastWall = wall
+      }
     }
   }
   return usage
 }
+
+/** Lab speech server (0.6.0): where, the token, and when to use it. */
+@Composable
+private fun LabCard() {
+  val url by AppGraph.labUrl.collectAsStateWithLifecycle()
+  val token by AppGraph.labToken.collectAsStateWithLifecycle()
+  val mode by AppGraph.labMode.collectAsStateWithLifecycle()
+  var u by remember(url) { mutableStateOf(url) }
+  var t by remember(token) { mutableStateOf(token) }
+  Card(Modifier.fillMaxWidth()) {
+    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Text("Lab speech server", style = MaterialTheme.typography.titleSmall)
+      Text(
+        "Speech recognition on a home server's GPU when it answers as fast as the phone: saves battery. " +
+          "Falls back to the phone at once if it is slow or unreachable.",
+        style = MaterialTheme.typography.bodySmall,
+      )
+      OutlinedTextField(value = u, onValueChange = { u = it }, singleLine = true, label = { Text("Server URL") })
+      OutlinedTextField(value = t, onValueChange = { t = it }, singleLine = true, label = { Text("Token") },
+        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = mode == "off", onClick = { AppGraph.setLab(u, t, "off") }, label = { Text("Off") })
+        FilterChip(selected = mode == "wifi", onClick = { AppGraph.setLab(u, t, "wifi") }, label = { Text("Wi-Fi only") })
+        FilterChip(selected = mode == "always", onClick = { AppGraph.setLab(u, t, "always") }, label = { Text("Always") })
+      }
+      if (u != url || t != token) Button(onClick = { AppGraph.setLab(u, t, mode) }) { Text("Save") }
+    }
+  }
+}
+

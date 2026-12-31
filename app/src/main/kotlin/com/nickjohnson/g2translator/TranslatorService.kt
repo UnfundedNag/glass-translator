@@ -45,7 +45,15 @@ class TranslatorService : Service() {
    * "how much battery does an hour cost", "did the glasses mic stop" and "is the phone slower in a pocket".
    */
   private val status = object : Runnable {
+    private var lastCpuMs = -1L
+    private var lastWallMs = 0L
+
     override fun run() {
+      val cpuMs = android.os.Process.getElapsedCpuTime()
+      val wallMs = android.os.SystemClock.elapsedRealtime()
+      val cpu = if (lastCpuMs < 0 || wallMs <= lastWallMs) "" else ", cpu ${(cpuMs - lastCpuMs) * 100 / (wallMs - lastWallMs)}%"
+      lastCpuMs = cpuMs
+      lastWallMs = wallMs
       val pm = getSystemService(POWER_SERVICE) as PowerManager
       val bm = getSystemService(BATTERY_SERVICE) as BatteryManager
       val st = AppGraph.pipeline.state.value
@@ -54,7 +62,12 @@ class TranslatorService : Service() {
           (if (bm.isCharging) " charging" else "") +
           ", screen ${if (pm.isInteractive) "on" else "off"}, thermal ${pm.currentThermalStatus}" +
           ", pss ${android.os.Debug.getPss() / 1024} MB, glasses mic ${st.glassesMic ?: "not connected"}" +
-          ", backlog ${AppGraph.pipeline.backlogNs / 1_000_000} ms",
+          ", backlog ${AppGraph.pipeline.backlogNs / 1_000_000} ms" + cpu +
+          ", live text ${if (AppGraph.liveText.value) "every ${AppGraph.liveTextEvery.value.toInt()} s" else "off"}" +
+          ", noise ${AppGraph.denoise.value ?: "off"}${AppGraph.pipeline.denoiseFellBackTo()?.let { " -> $it (too slow)" } ?: ""}${if (AppGraph.denoise.value != null && AppGraph.quietGate.value) " (quiet skip)" else ""}" +
+          LabProbe.last.let { if (it.isEmpty()) "" else ", $it" } +
+          LabStt.usage().let { if (it.isEmpty()) "" else ", $it" } +
+          runCatching { ThreadCpu.top() }.getOrDefault("").let { if (it.isEmpty()) "" else ", threads: $it" },
       )
       ticker.postDelayed(this, 60_000)
     }
@@ -73,6 +86,7 @@ class TranslatorService : Service() {
     AppGraph.serviceRunning.value = true
     AppGraph.log("service started")
     ticker.post(status)
+    LabProbe.start(applicationContext)
     // fires once right away with the current status
     (getSystemService(POWER_SERVICE) as PowerManager).addThermalStatusListener(mainExecutor, thermalListener)
   }
@@ -92,6 +106,7 @@ class TranslatorService : Service() {
 
   override fun onDestroy() {
     ticker.removeCallbacks(status)
+    LabProbe.stop()
     (getSystemService(POWER_SERVICE) as PowerManager).removeThermalStatusListener(thermalListener)
     stopMic()
     try {

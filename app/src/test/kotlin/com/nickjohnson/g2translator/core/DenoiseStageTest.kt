@@ -60,6 +60,50 @@ class DenoiseStageTest {
     st.close()
   }
 
+  /** costs [costNs] of the fake clock per chunk */
+  private class Slow(val clock: LongArray, val costNs: Long, override val name: String) : Denoiser {
+    var closed = false
+    override fun run(samples: FloatArray): FloatArray { clock[0] += costNs; return samples }
+    override fun close() { closed = true }
+  }
+
+  /** 0.6.2: a model that can't keep up (DPDFNet2 on a warm phone) is swapped for the lighter one, once. */
+  @Test fun tooSlowModelSwitchesToFallback() {
+    val now = longArrayOf(10_000_000_000L)
+    val logs = mutableListOf<String>()
+    val heavy = Slow(now, 45_000_000L, "dpdfnet2") // 45 ms per 50 ms chunk = 900 ms per s
+    var light: Slow? = null
+    val st = DenoiseStage({ heavy }, sink = { _, _, _ -> }, log = { logs += it }, clock = { now[0] }, maxLagNs = Long.MAX_VALUE,
+      fallback = { Slow(now, 5_000_000L, "gtcrn").also { light = it } })
+    val chunk = ShortArray(SAMPLE_RATE / 20)
+    repeat(400) { st.submit(Source.GLASSES_WS, chunk, now[0]) } // 2 windows of 10 s
+    st.drain()
+    assertTrue(heavy.closed)
+    assertEquals("gtcrn", st.fellBackTo)
+    assertEquals(1, logs.count { "too slow" in it && "switched to gtcrn" in it })
+    repeat(800) { st.submit(Source.GLASSES_WS, chunk, now[0]) } // the light one is fast: no more switching
+    st.drain()
+    assertEquals(1, logs.count { "switched" in it })
+    assertTrue(light != null && !light!!.closed)
+    st.close()
+  }
+
+  /** one slow window (a burst) is not enough, and a fast model never switches */
+  @Test fun oneSlowWindowDoesNotSwitch() {
+    val now = longArrayOf(10_000_000_000L)
+    var cost = 45_000_000L
+    val d = object : Denoiser {
+      override val name = "dpdfnet2"
+      override fun run(samples: FloatArray): FloatArray { now[0] += cost; return samples }
+    }
+    val st = DenoiseStage({ d }, sink = { _, _, _ -> }, clock = { now[0] }, maxLagNs = Long.MAX_VALUE, fallback = { error("should not be used") })
+    val chunk = ShortArray(SAMPLE_RATE / 20)
+    repeat(400) { st.submit(Source.GLASSES_WS, chunk, now[0]); if (it == 199) st.drain().also { cost = 10_000_000L } }
+    st.drain()
+    assertEquals(null, st.fellBackTo)
+    st.close()
+  }
+
   /** Engine that records the first sample of every chunk it gets. */
   private class Capture : Engine {
     override val name = "capture"
@@ -78,12 +122,46 @@ class DenoiseStageTest {
     assertEquals("halve", p.state.value.denoiser)
     p.accept(Source.GLASSES_WS, shortArrayOf(800))
     p.drainAll()
-    p.setDenoiser(null, null)
+    p.setDenoiser(null, make = null)
     assertEquals("off", p.state.value.denoiser)
     p.accept(Source.GLASSES_WS, shortArrayOf(800))
     p.drainAll()
     assertEquals(listOf<Short>(400, 800), e.got.toList())
     assertEquals(listOf<Short>(800, 800), tapped.toList())
     p.close()
+  }
+
+  /** Quiet gate: after 3 s near the noise floor the model is skipped (audio 20 dB down); a louder chunk reopens it. */
+  @Test fun quietGateSkipsModelInSilenceAndReopensOnSpeech() {
+    val threads = Collections.synchronizedSet(mutableSetOf<String>())
+    var calls = 0
+    val out = mutableListOf<Short>()
+    val st = DenoiseStage({ object : Denoiser {
+      override val name = "count"
+      override fun run(samples: FloatArray): FloatArray { calls++; threads += "x"; return samples }
+    } }, sink = { _, x, _ -> out += x[0] }, quietGate = true)
+    val quiet = ShortArray(800) { 100 }     // 50 ms chunks at the noise floor
+    val loud = ShortArray(800) { 5000 }      // 34 dB above it: speech
+    repeat(100) { st.submit(Source.GLASSES_WS, quiet, System.nanoTime()) }   // 5 s of quiet
+    st.drain()
+    assertEquals(59, calls)                  // the model ran until 3 s of quiet
+    assertEquals(10.toShort(), out.last())   // then audio passed 20 dB down
+    st.submit(Source.GLASSES_WS, loud, System.nanoTime())
+    st.drain()
+    assertEquals(60, calls)                  // speech: the model is back at once
+    assertEquals(5000.toShort(), out.last())
+    st.close()
+  }
+
+  @Test fun gateOffRunsModelOnEveryChunk() {
+    var calls = 0
+    val st = DenoiseStage({ object : Denoiser {
+      override val name = "count"
+      override fun run(samples: FloatArray): FloatArray { calls++; return samples }
+    } }, sink = { _, _, _ -> })
+    repeat(100) { st.submit(Source.GLASSES_WS, ShortArray(800) { 100 }, System.nanoTime()) }
+    st.drain()
+    assertEquals(100, calls)
+    st.close()
   }
 }

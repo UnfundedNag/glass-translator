@@ -1,5 +1,7 @@
 package com.nickjohnson.g2translator.engine
 
+import com.nickjohnson.g2translator.core.RemoteStt
+
 import android.os.Debug
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
@@ -36,6 +38,8 @@ class SherpaEngine(
   private val maxSpeechSec: Float = 30f,
   /** re-decode the utterance so far every this many seconds while someone talks; 0 = off */
   private val interimEverySec: Float = if (stt.kind == ModelKind.STT_TRANSDUCER) 2f else 0f,
+  /** lab speech server (0.6.0): tried first for each decode when it is expected to answer about as fast */
+  private val remote: RemoteStt? = null,
   private val log: (String) -> Unit = {},
 ) : Engine {
   override val name = "sherpa ${stt.id}"
@@ -239,16 +243,26 @@ class SherpaEngine(
 
   /** Decode the utterance so far (Parakeet: ~0.4 s for 10 s of audio) and report it as an interim transcript. */
   private fun interim(s: SourceVad, listener: EngineListener) {
-    val rec = recognizer ?: return
+    val audio = s.speechBuf.copyOf(s.speechLen)
+    val (text, where) = transcribe(audio) ?: return
+    log("interim ${s.source.wire}#${s.id} ${s.speechLen * 1000L / SAMPLE_RATE} ms audio -> ${text.length} chars, $where")
+    if (text.isNotEmpty()) listener.onPartialTranscript(s.source, s.id, text, s.continued, audio)
+  }
+
+  /** Lab first when [remote] expects it to answer about as fast, else (or on any lab failure) the phone. */
+  private fun transcribe(samples: FloatArray): Pair<String, String>? {
+    val audioMs = samples.size * 1000L / SAMPLE_RATE
+    remote?.transcribe(samples, audioMs)?.let { return it.text to "lab ${it.totalMs} ms (server ${it.serverMs})" }
+    val rec = recognizer ?: return null
     val stream = rec.createStream()
     try {
-      val audio = s.speechBuf.copyOf(s.speechLen)
-      stream.acceptWaveform(audio, SAMPLE_RATE)
+      stream.acceptWaveform(samples, SAMPLE_RATE)
       val t0 = System.nanoTime()
       rec.decode(stream)
       val text = rec.getResult(stream).text.trim()
-      log("interim ${s.source.wire}#${s.id} ${s.speechLen * 1000L / SAMPLE_RATE} ms audio -> ${text.length} chars in ${(System.nanoTime() - t0) / 1_000_000} ms")
-      if (text.isNotEmpty()) listener.onPartialTranscript(s.source, s.id, text, s.continued, audio)
+      val ms = (System.nanoTime() - t0) / 1_000_000
+      remote?.phoneDone(audioMs, ms)
+      return text to "phone $ms ms"
     } finally {
       stream.release()
     }
@@ -290,22 +304,13 @@ class SherpaEngine(
   }
 
   private fun decodeFinal(s: SourceVad, samples: FloatArray, listener: EngineListener, eosNs: Long) {
-    val rec = recognizer ?: return
     val audioMs = samples.size * 1000L / SAMPLE_RATE
     // logged BEFORE decoding: if the app dies inside native code, this is the last line in the saved log
     log("decode start ${s.source.wire}#${s.id} ${stt.id} audio ${audioMs} ms, pss ${Debug.getPss() / 1024} MB")
-    val stream = rec.createStream()
-    try {
-      stream.acceptWaveform(samples, SAMPLE_RATE)
-      val d0 = System.nanoTime()
-      rec.decode(stream)
-      val text = rec.getResult(stream).text.trim()
-      val textNs = System.nanoTime()
-      log("decode done  ${s.source.wire}#${s.id} in ${(textNs - d0) / 1_000_000} ms, ${text.length} chars")
-      if (text.isNotEmpty()) listener.onTranscript(s.source, s.id, text, eosNs, textNs, audioMs, samples)
-    } finally {
-      stream.release()
-    }
+    val (text, where) = transcribe(samples) ?: return
+    val textNs = System.nanoTime()
+    log("decode done  ${s.source.wire}#${s.id} $where, ${text.length} chars")
+    if (text.isNotEmpty()) listener.onTranscript(s.source, s.id, text, eosNs, textNs, audioMs, samples)
   }
 
   companion object {

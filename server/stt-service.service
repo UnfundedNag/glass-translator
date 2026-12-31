@@ -1,0 +1,16 @@
+[Unit]
+Description=Speech-to-text server for Glass Translator (Parakeet v3 on an NVIDIA GPU)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/stt-service
+Environment=STT_MODEL_DIR=/opt/stt-service/parakeet-tdt-0.6b-v3-onnx
+Environment=STT_TOKEN_FILE=/opt/stt-service/token
+ExecStart=/opt/stt-service/venv/bin/python /opt/stt-service/stt_server.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

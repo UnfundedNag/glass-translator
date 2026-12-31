@@ -16,8 +16,8 @@ android {
     applicationId = "com.nickjohnson.g2translator"
     minSdk = 31
     targetSdk = 37
-    versionCode = 19
-    versionName = "0.5.0-beta"
+    versionCode = 25
+    versionName = "0.6.2-beta"
     // Pixel = arm64 only; drops ~60 MB of x86/armv7 native code from the APK
     ndk { abiFilters += "arm64-v8a" }
   }
